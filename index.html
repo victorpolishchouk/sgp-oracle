@@ -187,6 +187,7 @@
     .lb-breakdown{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
     .lb-chip{font-family:var(--font-mono);font-size:10px;padding:2px 6px;border-radius:4px;background:var(--surface);border:1px solid var(--border);color:var(--text2)}
     .lb-chip.has-pts{color:var(--green);border-color:rgba(48,209,88,.25);background:rgba(48,209,88,.07)}
+    .lb-chip-detail{color:rgba(48,209,88,.7);font-size:9px;margin-left:3px;opacity:.85}
     .lb-score{font-family:var(--font-head);font-size:32px;font-weight:900;color:var(--accent);text-align:right;line-height:1;white-space:nowrap}
     .lb-score-lbl{font-family:var(--font-mono);font-size:10px;color:var(--muted);text-align:right}
 
@@ -436,9 +437,9 @@
           <div class="pred-group-title">Невдаха дня</div>
           <select class="rider-select" id="loser" style="margin-top:10px"><option value="">Оберіть</option></select>
         </div>
-        <div class="section-title"><span>Категорія 4 — Подіум</span><span class="points-badge">макс. +3 пкт</span></div>
+        <div class="section-title"><span>Категорія 4 — Подіум</span><span class="points-badge">макс. +24 пкт</span></div>
         <div class="pred-group full" style="margin-bottom:24px">
-          <div class="pred-group-label"><span>Три місця фіналу</span><span class="pred-group-pts">+1 за кожне вгадане місце</span></div>
+          <div class="pred-group-label"><span>Три місця фіналу</span><span class="pred-group-pts">+2/4/6/8 за кожного вгаданого в трійці (за рейтингом)</span></div>
           <div class="pred-group-title">Подіум фіналу</div>
           <div class="top8-grid" style="margin-top:10px;grid-template-columns:1fr 1fr 1fr">
             <div><div class="slot-label">🥇 1-е</div><select class="rider-select" id="podium1"><option value="">Гонщик</option></select></div>
@@ -446,9 +447,9 @@
             <div><div class="slot-label">🥉 3-є</div><select class="rider-select" id="podium3"><option value="">Гонщик</option></select></div>
           </div>
         </div>
-        <div class="section-title"><span>Категорія 5 — Переможець</span><span class="points-badge">макс. +2 пкт</span></div>
+        <div class="section-title"><span>Категорія 5 — Переможець</span><span class="points-badge">макс. +8 пкт</span></div>
         <div class="pred-group" style="margin-bottom:24px">
-          <div class="pred-group-label"><span>Переможець фіналу</span><span class="pred-group-pts">+2 за точне вгадання</span></div>
+          <div class="pred-group-label"><span>Переможець фіналу</span><span class="pred-group-pts">+2/4/6/8 залежно від рейтингу гонщика</span></div>
           <div class="pred-group-title">Чемпіон гонки</div>
           <select class="rider-select" id="winner" style="margin-top:10px"><option value="">Оберіть</option></select>
         </div>
@@ -595,14 +596,14 @@
   </div>
 
   <!-- ═══════════════════════════════════════════════════════
-       ADMIN SCREEN — тільки для ADMIN_EMAILS (див. вище)
+       ADMIN SCREEN — тільки viktor.polishchouk@gmail.com
   ═══════════════════════════════════════════════════════ -->
   <div class="screen" id="screenAdmin">
     <div class="admin-header-bar">
       <span class="admin-crown">👑</span>
       <div class="admin-header-info">
         <div class="admin-header-title">Адміністративна панель</div>
-        <div class="admin-header-sub" id="adminHeaderEmail">Зміни зберігаються у Firestore і одразу застосовуються</div>
+        <div class="admin-header-sub">viktor.polishchouk@gmail.com · Зміни зберігаються у Firestore і одразу застосовуються</div>
       </div>
     </div>
 
@@ -611,6 +612,7 @@
       <button class="admin-nav-btn" onclick="showAdminSection('adminSwc')">🌍 SWC Команди</button>
       <button class="admin-nav-btn" onclick="showAdminSection('adminResults')">🏁 Результати</button>
       <button class="admin-nav-btn" onclick="showAdminSection('adminLive')">🔴 Live URL</button>
+      <button class="admin-nav-btn" onclick="showAdminSection('adminLock')">🔒 Блокування</button>
     </div>
 
     <!-- SGP RIDERS EDITOR -->
@@ -660,6 +662,54 @@
         <div id="adminBatchRoundPicker" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px"></div>
         <button class="btn-admin" onclick="adminBatchSave()">💾 Зберегти до обраних</button>
       </div>
+
+      <!-- ═══ SGP РЕЙТИНГ + ЗАМІННИКИ ═══ -->
+      <div style="height:1px;background:var(--border);margin:28px 0"></div>
+      <div style="font-family:var(--font-head);font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--admin);margin-bottom:12px">📊 SGP — Рейтинг для нарахування балів</div>
+
+      <!-- Картка рейтингу -->
+      <div class="admin-card" style="margin-bottom:16px">
+        <div class="admin-card-header">
+          <div>
+            <div class="admin-card-title">Поточний рейтинг гонщиків</div>
+            <div class="admin-card-meta">Підтягується з Firestore <code>config/sgp_standings</code> · Визначає бали за подіум та переможця</div>
+          </div>
+          <a href="https://fimspeedway.com/sgp/standings" target="_blank" rel="noopener" style="font-family:var(--font-mono);font-size:11px;color:var(--accent);text-decoration:none;white-space:nowrap">📊 fimspeedway.com ↗</a>
+        </div>
+
+        <!-- Бейджи по групах (+2/+4/+6/+8) — оновлюється автоматично -->
+        <div id="adminStandingsPreview" style="margin-bottom:16px"></div>
+
+        <!-- Редактор рядків (drag-friendly grid) -->
+        <div id="adminStandingsList" style="display:none;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin-bottom:14px"></div>
+
+        <!-- Режим: textarea вручну -->
+        <div id="adminStandingsManualBlock" style="display:none;margin-bottom:14px">
+          <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.6">
+            Введіть прізвища у порядку рейтингу (кожен з нового рядка):
+          </div>
+          <textarea id="adminStandingsTextarea" rows="16" spellcheck="false" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font-mono);font-size:12px;padding:10px 12px;outline:none;resize:vertical;line-height:1.7" placeholder="ZMARZLIK&#10;KURTZ&#10;HOLDER&#10;..."></textarea>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button style="padding:8px 14px;font-size:12px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer" onclick="adminStandingsCloseManual()">✕ Закрити</button>
+            <button class="btn-admin" style="padding:8px 18px;font-size:12px" onclick="adminStandingsApplyManual()">✓ Застосувати</button>
+          </div>
+        </div>
+
+        <!-- Кнопки режиму -->
+        <div id="adminStandingsModeRow" style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
+          <button style="padding:8px 14px;font-size:12px;border-radius:8px;border:1px solid var(--admin-border);background:var(--surface);color:var(--text);cursor:pointer;font-family:var(--font-head);font-weight:700;letter-spacing:1px;display:flex;align-items:center;gap:6px" onclick="adminStandingsOpenManual()">✏️ Редагувати вручну</button>
+          <button style="padding:8px 14px;font-size:12px;border-radius:8px;border:1px solid var(--admin-border);background:var(--surface);color:var(--text);cursor:pointer;font-family:var(--font-head);font-weight:700;letter-spacing:1px;display:flex;align-items:center;gap:6px" onclick="adminStandingsFetchPage()">🌐 Завантажити з SGP сайту</button>
+        </div>
+
+        <div class="admin-action-row">
+          <span class="admin-status-msg" id="adminStandingsStatus"></span>
+          <div style="display:flex;gap:8px">
+            <button style="padding:9px 16px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer" onclick="adminLoadStandings()">↺ Скинути</button>
+            <button class="btn-admin" onclick="adminSaveStandings()">💾 Зберегти рейтинг</button>
+          </div>
+        </div>
+      </div>
+
     </div>
 
     <!-- SWC TEAMS EDITOR -->
@@ -738,8 +788,9 @@
 
         <div class="admin-action-row">
           <span class="admin-status-msg" id="adminResStatus"></span>
-          <div style="display:flex;gap:8px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button style="padding:10px 18px;font-size:13px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer" onclick="adminLoadSgpResult()">↺ Скасувати</button>
+            <button style="padding:10px 18px;font-size:13px;border-radius:8px;border:1px solid var(--accent2);background:transparent;color:var(--accent2);cursor:pointer" onclick="adminRefreezeScores()" title="Перерахувати і заморозити бали для поточного рейтингу">🔄 Заморозити бали</button>
             <button class="btn-admin" onclick="adminSaveSgpResult()">💾 Зберегти результат SGP</button>
           </div>
         </div>
@@ -788,7 +839,6 @@
         Вкажи посилання на сторінку з живими результатами (наприклад, SpeedwayGP Live Tracker або власний JSON). Після старту гонки система буде автоматично перевіряти результати кожні <strong>2 хвилини</strong> і нараховувати проміжні бали учасникам.
       </div>
 
-      <!-- SGP Live URL -->
       <div style="font-family:var(--font-head);font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--admin);margin-bottom:12px">SGP — Live URL для поточного раунду</div>
       <div class="admin-card" style="margin-bottom:20px">
         <div class="admin-card-header">
@@ -849,6 +899,46 @@
           <button style="padding:8px 16px;font-size:12px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer" onclick="liveAdminForceCheck()">🔄 Примусова перевірка</button>
           <button style="padding:8px 16px;font-size:12px;border-radius:6px;border:1px solid var(--red);background:transparent;color:var(--red);cursor:pointer" onclick="liveAdminStopPolling()">⏹ Зупинити моніторинг</button>
         </div>
+      </div>
+    </div>
+
+    <div class="admin-section" id="adminLock">
+      <div class="admin-info-box">
+        <strong>🔒 Ручне блокування прийому прогнозів</strong><br>
+        Дозволяє заблокувати або відкрити прийом прогнозів незалежно від часу старту гонки. Стан зберігається в Firestore і діє для всіх користувачів одразу.
+      </div>
+
+      <div class="admin-card" style="margin-bottom:20px">
+        <div class="admin-card-header">
+          <div>
+            <div class="admin-card-title">Статус прийому прогнозів</div>
+            <div class="admin-card-meta" id="adminLockStatusDesc">Завантаження...</div>
+          </div>
+          <div id="adminLockBadge" style="font-family:var(--font-mono);font-size:12px;padding:4px 10px;border-radius:6px;background:var(--surface);color:var(--muted)">—</div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <button id="btnManualLock" class="btn-admin" style="background:var(--red);flex:1"
+            onclick="adminSetManualLock(true)">
+            🔒 Заблокувати прогнози
+          </button>
+          <button id="btnManualUnlock" class="btn-admin" style="background:var(--green);flex:1"
+            onclick="adminSetManualLock(false)">
+            🔓 Відкрити прогнози
+          </button>
+        </div>
+        <div style="margin-top:12px">
+          <span class="admin-status-msg" id="adminLockMsg"></span>
+        </div>
+
+        <div style="height:1px;background:var(--border);margin:18px 0"></div>
+
+        <div style="font-family:var(--font-head);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px">Важливо</div>
+        <ul style="font-family:var(--font-body);font-size:13px;color:var(--text2);line-height:1.8;padding-left:18px;margin:0">
+          <li>Ручне блокування <strong>має пріоритет</strong> над автоматичним (таймер, live-статус)</li>
+          <li>Ручне <strong>відкриття</strong> тимчасово скасовує автоблокування за таймером — до наступної перевірки</li>
+          <li>Якщо опубліковані офіційні <strong>результати раунду</strong> — форма заблокована завжди</li>
+        </ul>
       </div>
     </div>
 
@@ -916,50 +1006,89 @@ const SGP_ALL_RIDERS = [...SGP_MAIN_RIDERS, ...SGP_RESERVE_RIDERS];
 const SEASON = {
   year: 2026,
   rounds: [
-    { id:'r02', name:'Landshut GP',          city:'Landshut, Germany',      date:'2026-05-02', startDatetime:'2026-05-02T19:00:00',
+    { id:'r02', name:'Landshut GP',          city:'Landshut, Germany',      date:'2026-05-02', startDatetime:'2026-05-02T17:00:00Z',
       riders: SGP_ALL_RIDERS, results:null },
-    { id:'r03', name:'Prague GP',            city:'Prague, Czech Republic', date:'2026-05-23', startDatetime:'2026-05-23T19:00:00',
+    { id:'r03', name:'Prague GP',            city:'Prague, Czech Republic', date:'2026-05-23', startDatetime:'2026-05-23T17:00:00Z',
       riders: SGP_ALL_RIDERS, results:null },
-    { id:'r04', name:'Manchester GP (R3)',   city:'Manchester, Great Britain',date:'2026-06-05', startDatetime:'2026-06-05T19:30:00',
+    { id:'r04', name:'Manchester GP (R3)',   city:'Manchester, Great Britain',date:'2026-06-05', startDatetime:'2026-06-05T18:00:00Z',
       riders: SGP_ALL_RIDERS, results:null },
-    { id:'r05', name:'Manchester GP (R4)',   city:'Manchester, Great Britain',date:'2026-06-06', startDatetime:'2026-06-06T19:30:00',
+    { id:'r05', name:'Manchester GP (R4)',   city:'Manchester, Great Britain',date:'2026-06-06', startDatetime:'2026-06-06T18:00:00Z',
       riders: SGP_ALL_RIDERS, results:null },
-    { id:'r06', name:'Wroclaw GP',           city:'Wroclaw, Poland',        date:'2026-06-20', startDatetime:'2026-06-20T19:00:00',
+    { id:'r06', name:'Wroclaw GP',           city:'Wroclaw, Poland',        date:'2026-06-20', startDatetime:'2026-06-20T17:00:00Z',
       riders: SGP_ALL_RIDERS, results:null },
-    { id:'r07', name:'Malilla GP',           city:'Malilla, Sweden',        date:'2026-07-11', startDatetime:'2026-07-11T18:00:00',
+    { id:'r07', name:'Malilla GP',           city:'Malilla, Sweden',        date:'2026-07-11', startDatetime:'2026-07-11T16:00:00Z',
       riders: SGP_ALL_RIDERS, results:null },
-    { id:'r08', name:'Lodz GP',              city:'Lodz, Poland',           date:'2026-08-01', startDatetime:'2026-08-01T19:00:00',
+    { id:'r08', name:'Lodz GP',              city:'Lodz, Poland',           date:'2026-08-01', startDatetime:'2026-08-01T17:00:00Z',
       riders: SGP_ALL_RIDERS, results:null },
-    { id:'r09', name:'Riga GP',              city:'Riga, Latvia',           date:'2026-08-08', startDatetime:'2026-08-08T18:00:00',
+    { id:'r09', name:'Riga GP',              city:'Riga, Latvia',           date:'2026-08-08', startDatetime:'2026-08-08T15:00:00Z',
       riders: SGP_ALL_RIDERS, results:null },
-    { id:'r10', name:'Vojens GP (R10)',      city:'Vojens, Denmark',        date:'2026-09-12', startDatetime:'2026-09-12T18:00:00',
+    { id:'r10', name:'Vojens GP (R10)',      city:'Vojens, Denmark',        date:'2026-09-12', startDatetime:'2026-09-12T16:00:00Z',
       riders: SGP_ALL_RIDERS, results:null },
-    { id:'r11', name:'Torun GP',             city:'Torun, Poland',          date:'2026-09-26', startDatetime:'2026-09-26T19:00:00',
+    { id:'r11', name:'Torun GP',             city:'Torun, Poland',          date:'2026-09-26', startDatetime:'2026-09-26T17:00:00Z',
       riders: SGP_ALL_RIDERS, results:null },
   ]
 };
 
 let ACTIVE_ROUND = SEASON.rounds.find(r=>!r.results) || SEASON.rounds[SEASON.rounds.length-1];
 
+// ─── SGP Standings (рейтинг гонщиків, позиція 1-16) ──────────
+// Масив імен гонщиків за місцями в турнірній таблиці (1-ше місце = індекс 0)
+// Завантажується з Firestore config/sgp_standings, fallback — SGP_MAIN_RIDERS
+let SGP_STANDINGS = [...SGP_MAIN_RIDERS]; // default fallback
+
+function getRiderStandingRank(riderName, standings) {
+  // Повертає позицію гонщика в рейтингу (1-16), або 16 якщо не знайдено
+  const st = standings || SGP_STANDINGS;
+  if (!riderName) return 16;
+  const idx = st.findIndex(r => r === riderName);
+  return idx >= 0 ? idx + 1 : 16;
+}
+
+function getPodiumPoints(riderName, standings) {
+  // Нараховує бали за рейтингом гонщика
+  const rank = getRiderStandingRank(riderName, standings);
+  if (rank <= 3)  return 2;
+  if (rank <= 6)  return 4;
+  if (rank <= 9)  return 6;
+  return 8; // 10-16
+}
+
 // ─── Scoring ─────────────────────────────────────────────────
-function calcScore(pred, results) {
-  if (!pred||!results) return {score:0,breakdown:{top2:0,top8:0,loser:0,podium:0,winner:0}};
-  let score=0; const breakdown={};
+// standings — опціональний зріз рейтингу (якщо не переданий — використовує глобальний SGP_STANDINGS)
+function calcScore(pred, results, standings) {
+  if (!pred||!results) return {score:0,breakdown:{top2:0,top8:0,loser:0,podium:0,winner:0},details:{top2:[],top8:[],loser:null,podium:[],winner:null}};
+  const st = standings || null;
+  let score=0; const breakdown={}; const details={top2:[],top8:[],loser:null,podium:[],winner:null};
   let t2=0;
-  [pred.top2_1,pred.top2_2].forEach(r=>{ if(!r)return; if(results.top8.includes(r))t2+=1; if(results.top2.includes(r))t2+=3; });
+  [pred.top2_1,pred.top2_2].forEach(r=>{
+    if(!r)return;
+    let pts=0;
+    if(results.top8.includes(r)) pts+=1;
+    if(results.top2.includes(r)) pts+=3;
+    if(pts>0) details.top2.push({name:r,pts});
+    t2+=pts;
+  });
   breakdown.top2=t2; score+=t2;
   let t8=0;
-  [pred.top8_1,pred.top8_2,pred.top8_3,pred.top8_4,pred.top8_5,pred.top8_6].forEach(r=>{ if(r&&results.top8.includes(r))t8++; });
+  [pred.top8_1,pred.top8_2,pred.top8_3,pred.top8_4,pred.top8_5,pred.top8_6].forEach(r=>{
+    if(r&&results.top8.includes(r)){ t8++; details.top8.push({name:r,pts:1}); }
+  });
   breakdown.top8=t8; score+=t8;
   let lp=0;
-  if(pred.loser&&pred.loser===results.loser){ lp++; if(results.loserIncident)lp++; }
+  if(pred.loser&&pred.loser===results.loser){
+    lp++; if(results.loserIncident)lp++;
+    details.loser={name:pred.loser,pts:lp};
+  }
   breakdown.loser=lp; score+=lp;
   let pp=0;
-  [[pred.podium1,0],[pred.podium2,1],[pred.podium3,2]].forEach(([r,i])=>{ if(r&&results.podium[i]===r)pp++; });
+  [pred.podium1,pred.podium2,pred.podium3].forEach(r=>{
+    if(r&&results.podium.includes(r)){const pts=getPodiumPoints(r,st); pp+=pts; details.podium.push({name:r,pts});}
+  });
   breakdown.podium=pp; score+=pp;
-  let wp=pred.winner&&pred.winner===results.winner?2:0;
+  let wp=0;
+  if(pred.winner&&pred.winner===results.winner){ wp=getPodiumPoints(pred.winner,st); details.winner={name:pred.winner,pts:wp}; }
   breakdown.winner=wp; score+=wp;
-  return {score,breakdown};
+  return {score,breakdown,details};
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -968,6 +1097,7 @@ function calcScore(pred, results) {
 let currentUser  = null;
 let userNickname = '';
 let raceLocked   = false;
+let manualLock   = null; // null = не встановлено, true = заблоковано вручну, false = відкрито вручну
 
 const LOCK_TTL = 24*60*60*1000;
 function getRaceLockCache(rid) {
@@ -1082,18 +1212,58 @@ auth.onAuthStateChanged(async user=>{
 // ═══════════════════════════════════════════════════════════════
 //  RACE LOCK
 // ═══════════════════════════════════════════════════════════════
+
+// Живий countdown — оновлює банер щохвилини
+let _raceCountdownTimer = null;
+function _formatCountdown(startMs) {
+  const diff = startMs - Date.now();
+  if (diff <= 0) return null;
+  const totalMin = Math.floor(diff / 60000);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  return h > 0 ? `~${h}г ${m}хв` : `~${m}хв`;
+}
+function startRaceCountdown(startMs, roundName) {
+  clearInterval(_raceCountdownTimer);
+  _raceCountdownTimer = setInterval(() => {
+    const label = _formatCountdown(startMs);
+    if (!label) {
+      clearInterval(_raceCountdownTimer);
+      // Автоблокування по таймеру лише якщо немає ручного розблокування
+      if (manualLock !== false) {
+        setRaceLockCache(ACTIVE_ROUND.id, true);
+        setRaceLocked(true, 'Старт вже відбувся');
+      }
+      return;
+    }
+    const span = document.querySelector('#raceBanner .race-banner-text span');
+    if (span) span.textContent = `До старту ${label} — ${roundName}`;
+  }, 30000); // кожні 30 секунд
+}
+
 async function checkRaceStatus() {
   const round=ACTIVE_ROUND;
   const start=new Date(round.startDatetime);
   const now=Date.now();
   if(round.results){setRaceLocked(true,`Результати опубліковано — ${round.name}`);return;}
+  // Ручне блокування має пріоритет над автоматичним
+  if(manualLock===true){setRaceLocked(true,'🔒 Заблоковано вручну адміном');return;}
+  if(manualLock===false){
+    // Вручну відкрито — пропускаємо кеш і таймер
+    const label=_formatCountdown(start.getTime());
+    setRaceLocked(false,`🔓 Відкрито вручну · до старту ${label}`);
+    startRaceCountdown(start.getTime(), round.name);
+    return;
+  }
   const cached=getRaceLockCache(round.id);
   if(cached===true){setRaceLocked(true,'Заблоковано (кеш)');return;}
   if(now>=start.getTime()){setRaceLockCache(round.id,true);setRaceLocked(true,`Старт вже відбувся`);return;}
   const lastChecked=parseInt(localStorage.getItem('sgp_race_checked_'+round.id)||'0',10);
   if(now-lastChecked<5*60*1000){
-    const diff=start.getTime()-now,h=Math.floor(diff/3600000),m=Math.floor((diff%3600000)/60000);
-    setRaceLocked(false,`До старту ~${h}г ${m}хв — ${round.name}`);return;
+    const label=_formatCountdown(start.getTime());
+    setRaceLocked(false,`До старту ${label} — ${round.name}`);
+    startRaceCountdown(start.getTime(), round.name);
+    return;
   }
   setBanner('checking','⏳ Перевірка...','');
   try {
@@ -1104,14 +1274,19 @@ async function checkRaceStatus() {
     localStorage.setItem('sgp_race_checked_'+round.id,String(now));
     if(isLive){setRaceLockCache(round.id,true);setRaceLocked(true,'LIVE зараз!');return;}
   } catch(e){}
-  const diff=start.getTime()-now,h=Math.floor(diff/3600000),m=Math.floor((diff%3600000)/60000);
-  setRaceLocked(false,`До старту ~${h}г ${m}хв — ${round.name}`);
+  const label=_formatCountdown(start.getTime());
+  setRaceLocked(false,`До старту ${label} — ${round.name}`);
+  startRaceCountdown(start.getTime(), round.name);
 }
 
 function setRaceLocked(locked,reason) {
   raceLocked=locked;
-  if(locked) setBanner('locked','🔒 Прийом прогнозів закрито',reason);
-  else       setBanner('open','✅ Прийом прогнозів відкрито',reason);
+  if(locked){
+    clearInterval(_raceCountdownTimer);
+    setBanner('locked','🔒 Прийом прогнозів закрито',reason);
+  } else {
+    setBanner('open','✅ Прийом прогнозів відкрито',reason);
+  }
   document.getElementById('footerStatus').textContent=reason;
   _updateAllPredsTabLabel();
 }
@@ -1135,7 +1310,7 @@ function applyLockToForm() {
 // ═══════════════════════════════════════════════════════════════
 //  ADMIN CONFIG — визначаємо до enterApp
 // ═══════════════════════════════════════════════════════════════
-const ADMIN_EMAILS = ['viktor.polishchouk@gmail.com', 'oracle.admin@vp.com'];
+const ADMIN_EMAIL = 'viktor.polishchouk@gmail.com';
 let isAdmin = false;
 
 async function loadRidersConfig() {
@@ -1176,6 +1351,15 @@ async function loadSgpResultsConfig() {
         if (data.hasOwnProperty(r.id)) {
           r.results = data[r.id] || null;
         }
+        // Load frozen scores + standings snapshot if available
+        const scoresKey = r.id + '_scores';
+        const standingsKey = r.id + '_standings';
+        if (data.hasOwnProperty(scoresKey)) {
+          r.frozenScores = data[scoresKey] || null;
+        }
+        if (data.hasOwnProperty(standingsKey)) {
+          r.frozenStandings = data[standingsKey] || null;
+        }
       });
     }
   } catch(e) { console.warn('loadSgpResultsConfig:', e.message); }
@@ -1195,23 +1379,111 @@ async function loadSwcResultsConfig() {
   } catch(e) { console.warn('loadSwcResultsConfig:', e.message); }
 }
 
+async function loadStandingsConfig() {
+  try {
+    const snap = await db.collection('config').doc('sgp_standings').get();
+    if (snap.exists) {
+      const data = snap.data();
+      if (Array.isArray(data.standings) && data.standings.length > 0) {
+        SGP_STANDINGS = data.standings;
+      }
+    }
+  } catch(e) { console.warn('loadStandingsConfig:', e.message); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  MANUAL LOCK CONFIG
+// ═══════════════════════════════════════════════════════════════
+async function loadManualLockConfig() {
+  try {
+    const snap = await db.collection('config').doc('manual_lock').get();
+    if (snap.exists) {
+      const data = snap.data();
+      if (typeof data.locked === 'boolean') {
+        manualLock = data.locked;
+      }
+    }
+  } catch(e) { console.warn('loadManualLockConfig:', e.message); }
+}
+
+async function adminSetManualLock(locked) {
+  if (!isAdmin) return;
+  const msgEl = document.getElementById('adminLockMsg');
+  if (msgEl) { msgEl.textContent = 'Збереження...'; msgEl.className = 'admin-status-msg'; }
+  try {
+    const roundId = ACTIVE_ROUND.id;
+    await db.collection('config').doc('manual_lock').set({ locked, roundId, updatedAt: Date.now() });
+    manualLock = locked;
+    adminRenderLockStatus();
+    // Застосовуємо стан одразу
+    if (locked) {
+      setRaceLocked(true, '🔒 Заблоковано вручну адміном');
+      applyLockToForm();
+    } else {
+      // Скидаємо кеш таймера щоб checkRaceStatus міг перевірити заново
+      localStorage.removeItem('sgp_lock_' + roundId);
+      setRaceLocked(false, '🔓 Відкрито вручну адміном');
+      applyUnlockToForm();
+    }
+    if (msgEl) {
+      msgEl.textContent = (locked ? '🔒 Заблоковано' : '🔓 Відкрито') + ' · ' + new Date().toLocaleTimeString('uk-UA');
+      msgEl.className = 'admin-status-msg ok';
+    }
+    showToast(locked ? '🔒 Прогнози заблоковано' : '🔓 Прогнози відкрито', locked ? 'error' : 'success');
+  } catch(e) {
+    if (msgEl) { msgEl.textContent = '❌ ' + e.message; msgEl.className = 'admin-status-msg err'; }
+    showToast('❌ ' + e.message, 'error');
+  }
+}
+
+function adminRenderLockStatus() {
+  const badge = document.getElementById('adminLockBadge');
+  const desc  = document.getElementById('adminLockStatusDesc');
+  if (!badge || !desc) return;
+  if (manualLock === true) {
+    badge.textContent = '🔒 ЗАБЛОКОВАНО';
+    badge.style.background = 'rgba(255,59,48,.15)';
+    badge.style.color = 'var(--red)';
+    desc.textContent = 'Прийом прогнозів вимкнено вручну';
+  } else if (manualLock === false) {
+    badge.textContent = '🔓 ВІДКРИТО';
+    badge.style.background = 'rgba(48,209,88,.15)';
+    badge.style.color = 'var(--green)';
+    desc.textContent = 'Прийом прогнозів відкрито вручну';
+  } else {
+    badge.textContent = '⚙️ АВТО';
+    badge.style.background = 'var(--surface)';
+    badge.style.color = 'var(--muted)';
+    desc.textContent = 'Керується автоматично (таймер / live-статус)';
+  }
+}
+
+function applyUnlockToForm() {
+  if (ACTIVE_ROUND && ACTIVE_ROUND.results) return; // результати — завжди locked
+  document.querySelectorAll('.rider-select').forEach(s => s.disabled = false);
+  const s = document.getElementById('btnSave'), c = document.getElementById('btnClear');
+  if (s) { s.disabled = false; s.textContent = '💾 ЗБЕРЕГТИ'; }
+  if (c) c.disabled = false;
+  const t = document.getElementById('submitZoneTitle'), d = document.getElementById('submitZoneDesc');
+  if (t) t.textContent = 'Готові до збереження?';
+  if (d) d.textContent = '';
+}
+
 // ═══════════════════════════════════════════════════════════════
 //  APP ENTRY
 // ═══════════════════════════════════════════════════════════════
 async function enterApp() {
   // Завантажуємо кастомні конфіги з Firestore перед рендером
-  await Promise.all([loadRidersConfig(), loadSwcTeamsConfig(), loadSgpResultsConfig(), loadSwcResultsConfig()]);
+  await Promise.all([loadRidersConfig(), loadSwcTeamsConfig(), loadSgpResultsConfig(), loadSwcResultsConfig(), loadStandingsConfig(), loadManualLockConfig()]);
 
   // Перераховуємо ACTIVE_ROUND після завантаження результатів
   ACTIVE_ROUND = SEASON.rounds.find(r => !r.results) || SEASON.rounds[SEASON.rounds.length-1];
 
   // Визначаємо адмін
-  isAdmin = !!(currentUser && currentUser.email && ADMIN_EMAILS.some(e => e.toLowerCase() === currentUser.email.toLowerCase()));
+  isAdmin = !!(currentUser && currentUser.email && currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
   if (isAdmin) {
     document.getElementById('btnAdmin').style.display = '';
     document.getElementById('userDot').classList.add('admin');
-    const _adminEmailEl = document.getElementById('adminHeaderEmail');
-    if (_adminEmailEl) _adminEmailEl.textContent = currentUser.email + ' · Зміни зберігаються у Firestore і одразу застосовуються';
   }
 
   document.getElementById('userPill').style.display='flex';
@@ -1314,6 +1586,8 @@ function rebuildAllSelects() {
 function buildRiderOptions(riders) {
   const main = riders.filter(r => SGP_MAIN_RIDERS.includes(r));
   const reserves = riders.filter(r => SGP_RESERVE_RIDERS.includes(r));
+  // Гонщики що не входять ні в основний склад ні в резерви — замінники
+  const subs = riders.filter(r => !SGP_MAIN_RIDERS.includes(r) && !SGP_RESERVE_RIDERS.includes(r));
   let html = '<option value="">— оберіть —</option>';
   html += '<optgroup label="── Основний склад (1–16) ──">';
   main.forEach(r => { html += `<option value="${escHtml(r)}">${escHtml(r)}</option>`; });
@@ -1323,14 +1597,67 @@ function buildRiderOptions(riders) {
     reserves.forEach(r => { html += `<option value="${escHtml(r)}">${escHtml(r)}</option>`; });
     html += '</optgroup>';
   }
+  if(subs.length) {
+    html += '<optgroup label="── Резерв ──">';
+    subs.forEach(r => { html += `<option value="${escHtml(r)}">${escHtml(r)}</option>`; });
+    html += '</optgroup>';
+  }
+  return html;
+}
+
+function buildRiderOptionsWithPoints(riders) {
+  // Для подіуму/переможця — показуємо ВСІХ гонщиків з поточної гонки,
+  // згрупованих за рейтингом. Якщо рейтинг не задано — звичайний список.
+  let html = '<option value="">— оберіть —</option>';
+  const standingsAvailable = SGP_STANDINGS && SGP_STANDINGS.length > 0;
+  if (!standingsAvailable) {
+    html += '<optgroup label="── Рейтинг не задано ──">';
+    riders.forEach(r => { html += `<option value="${escHtml(r)}">${escHtml(r)}</option>`; });
+    html += '</optgroup>';
+    return html;
+  }
+  // Розбиваємо гонщиків поточної гонки по групах відповідно до їх позиції в standings
+  const groups = [
+    { label: '🟢 Рейтинг 1–3 · +2 пкт',    pts: '+2', check: pos => pos >= 1  && pos <= 3  },
+    { label: '🟡 Рейтинг 4–6 · +4 пкт',    pts: '+4', check: pos => pos >= 4  && pos <= 6  },
+    { label: '🟠 Рейтинг 7–9 · +6 пкт',    pts: '+6', check: pos => pos >= 7  && pos <= 9  },
+    { label: '🔴 Рейтинг 10+ · +8 пкт',    pts: '+8', check: pos => pos >= 10              },
+    { label: '🔴 Поза рейтингом · +8 пкт', pts: '+8', check: pos => pos === 0              },
+  ];
+  // Для кожного гонщика з riders визначаємо його позицію
+  const riderData = riders.map(r => {
+    const idx = SGP_STANDINGS.indexOf(r);
+    return { name: r, pos: idx >= 0 ? idx + 1 : 0 };
+  });
+  groups.forEach(g => {
+    const groupRiders = riderData
+      .filter(d => g.check(d.pos))
+      .sort((a, b) => {
+        if (a.pos === 0 && b.pos === 0) return a.name.localeCompare(b.name);
+        if (a.pos === 0) return 1;
+        if (b.pos === 0) return -1;
+        return a.pos - b.pos;
+      });
+    if (!groupRiders.length) return;
+    html += `<optgroup label="${g.label}">`;
+    groupRiders.forEach(({ name, pos }) => {
+      const prefix = pos > 0 ? `#${pos} ` : '';
+      html += `<option value="${escHtml(name)}">${prefix}${escHtml(name)} · ${g.pts}</option>`;
+    });
+    html += '</optgroup>';
+  });
   return html;
 }
 
 function populateSelects() {
   const riders=ACTIVE_ROUND.riders;
-  ['top2_1','top2_2','top8_1','top8_2','top8_3','top8_4','top8_5','top8_6','loser','podium1','podium2','podium3','winner'].forEach(id=>{
+  ['top2_1','top2_2','top8_1','top8_2','top8_3','top8_4','top8_5','top8_6','loser'].forEach(id=>{
     const el=document.getElementById(id);if(!el)return;
     el.innerHTML=buildRiderOptions(riders);
+  });
+  ['podium1','podium2','podium3','winner'].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    el.innerHTML=buildRiderOptionsWithPoints(riders);
   });
   // Вішаємо один обробник rebuildAllSelects на всі поля з крос-виключенням
   ALL_UNIQUE_FIELDS.forEach(id=>{
@@ -1350,7 +1677,9 @@ function populateSelects() {
 // ═══════════════════════════════════════════════════════════════
 async function savePrediction() {
   const _start = new Date(ACTIVE_ROUND.startDatetime);
-  const _locked = raceLocked || !!ACTIVE_ROUND.results || Date.now() >= _start.getTime();
+  // При ручному розблокуванні (manualLock===false) ігноруємо перевірку часу
+  const _timeExpired = manualLock !== false && Date.now() >= _start.getTime();
+  const _locked = raceLocked || !!ACTIVE_ROUND.results || _timeExpired;
   if(_locked){showToast('🔒 Прогнози заблоковано!','error');return;}
   if(!currentUser){showToast('Спочатку увійдіть','error');return;}
   const d=getPredictionData();
@@ -1382,8 +1711,20 @@ async function loadUserPrediction() {
       const t=mine.savedAt?.toDate?.()?.toLocaleString('uk-UA')||'—';
       document.getElementById('savedTime').textContent='Збережено: '+t;
       renderSavedGrid(mine);
+      // Спочатку заповнюємо селекти гонщиками, потім встановлюємо збережені значення
+      // (порядок критичний: el.value ігнорується якщо <option> ще не існує)
+      populateSelects();
       ['top2_1','top2_2','top8_1','top8_2','top8_3','top8_4','top8_5','top8_6','loser','podium1','podium2','podium3','winner'].forEach(id=>{
-        const el=document.getElementById(id);if(el&&mine[id])el.value=mine[id];
+        const el=document.getElementById(id);
+        if(!el||!mine[id])return;
+        el.value=mine[id];
+        // Якщо значення не застосувалось (гонщика немає в поточному списку) — додаємо option динамічно
+        if(el.value!==mine[id]){
+          const opt=document.createElement('option');
+          opt.value=mine[id];opt.textContent=mine[id];
+          el.appendChild(opt);
+          el.value=mine[id];
+        }
       });
       rebuildAllSelects();
       updatePreview();
@@ -1394,7 +1735,7 @@ async function loadUserPrediction() {
           scoreCard.style.display='';
           document.getElementById('myScoreNum').textContent=res.score;
           const bd=res.breakdown;
-          document.getElementById('myScoreBreakdown').innerHTML=[{k:'Топ 2',v:bd.top2,max:8},{k:'Топ 8',v:bd.top8,max:6},{k:'Невдача',v:bd.loser,max:2},{k:'Подіум',v:bd.podium,max:3},{k:'Переможець',v:bd.winner,max:2}]
+          document.getElementById('myScoreBreakdown').innerHTML=[{k:'Топ 2',v:bd.top2,max:8},{k:'Топ 8',v:bd.top8,max:6},{k:'Невдача',v:bd.loser,max:2},{k:'Подіум',v:bd.podium,max:24},{k:'Переможець',v:bd.winner,max:8}]
             .map(c=>`<div style="background:var(--surface);border:1px solid ${c.v>0?'rgba(48,209,88,.25)':'var(--border)'};border-radius:8px;padding:8px 12px;text-align:center"><div style="font-family:var(--font-mono);font-size:9px;color:var(--muted);text-transform:uppercase">${c.k}</div><div style="font-family:var(--font-head);font-size:22px;font-weight:900;color:${c.v>0?'var(--green)':'var(--muted)'}">${c.v??0}</div><div style="font-family:var(--font-mono);font-size:9px;color:var(--muted)">/ ${c.max}</div></div>`).join('');
         }
       }
@@ -1498,7 +1839,16 @@ async function renderLeaderboard() {
     const snap=await db.collection('predictions').doc(ACTIVE_ROUND.id).collection('users').get();
     if(countEl)countEl.textContent=snap.size+' учасників';
     if(snap.empty){list.innerHTML='<div style="text-align:center;padding:40px;color:var(--muted);font-family:var(--font-mono);font-size:12px">Прогнозів немає</div>';return;}
-    const scored=snap.docs.map(doc=>({uid:doc.id,...doc.data(),...calcScore(doc.data(),R)})).sort((a,b)=>b.score-a.score);
+    const frozen = ACTIVE_ROUND.frozenScores || null;
+    const frozenSt = ACTIVE_ROUND.frozenStandings || null;
+    const scored=snap.docs.map(doc=>{
+      const d=doc.data();
+      if(frozen && frozen[doc.id] !== undefined){
+        return {uid:doc.id,...d,score:frozen[doc.id].score,breakdown:frozen[doc.id].breakdown||{},details:frozen[doc.id].details||{}};
+      }
+      // Якщо фриз відсутній — рахуємо на льоту з standings цього раунду
+      return {uid:doc.id,...d,...calcScore(d,R,frozenSt)};
+    }).sort((a,b)=>b.score-a.score);
     const emoji=['🥇','🥈','🥉'];
     let prevScore=null,rank=0,display=0;
     list.innerHTML=scored.map(p=>{
@@ -1506,8 +1856,17 @@ async function renderLeaderboard() {
       const isMe=currentUser&&p.uid===currentUser.uid;
       const rankColor=rank===1?'var(--accent)':rank===2?'#c0c0c0':rank===3?'#cd7f32':'var(--muted)';
       const bd=p.breakdown||{};
-      const chips=[{k:'Топ 2',v:bd.top2,max:8},{k:'Топ 8',v:bd.top8,max:6},{k:'Невдача',v:bd.loser,max:2},{k:'Подіум',v:bd.podium,max:3},{k:'Переможець',v:bd.winner,max:2}]
-        .map(c=>`<span class="lb-chip ${c.v>0?'has-pts':''}">${c.k}: ${c.v??0}</span>`).join('');
+      const dt=p.details||{};
+      function detailHint(items){ return items&&items.length ? ' · '+items.map(x=>`${x.name} +${x.pts}`).join(', ') : ''; }
+      const loserHint = dt.loser ? ` · ${dt.loser.name} +${dt.loser.pts}` : '';
+      const winnerHint = dt.winner ? ` · ${dt.winner.name} +${dt.winner.pts}` : '';
+      const chips=[
+        {k:'Топ 2', v:bd.top2,  max:8,  hint:detailHint(dt.top2)},
+        {k:'Топ 8', v:bd.top8,  max:6,  hint:detailHint(dt.top8)},
+        {k:'Невдача',v:bd.loser,max:2,  hint:loserHint},
+        {k:'Подіум', v:bd.podium,max:24,hint:detailHint(dt.podium)},
+        {k:'Переможець',v:bd.winner,max:8,hint:winnerHint}
+      ].map(c=>`<span class="lb-chip ${c.v>0?'has-pts':''}">${c.k}: ${c.v??0}${c.v>0?`<span class="lb-chip-detail">${c.hint}</span>`:''}</span>`).join('');
       return `<div class="lb-row ${rank<=3?'rank-'+rank:''} ${isMe?'me':''}"><div class="lb-rank" style="color:${rankColor}">${rank<=3?emoji[rank-1]:rank+'.'}</div><div class="lb-info"><div class="lb-nick">${escHtml(p.nickname||'—')}${isMe?' <span style="font-size:11px;color:var(--accent);font-family:var(--font-mono)">(ти)</span>':''}</div><div class="lb-breakdown">${chips}</div></div><div><div class="lb-score">${p.score}</div><div class="lb-score-lbl">балів</div></div></div>`;
     }).join('');
   } catch(e){ list.innerHTML=`<div style="color:var(--red);padding:20px;font-family:var(--font-mono);font-size:12px">Помилка: ${escHtml(e.message)}</div>`; }
@@ -1524,10 +1883,13 @@ async function renderSeasonStandings() {
     const userMap={};
     for(const round of completed){
       const snap=await db.collection('predictions').doc(round.id).collection('users').get();
+      const frozen = round.frozenScores || null;
+      const frozenSt = round.frozenStandings || null;
       snap.docs.forEach(doc=>{
         const p=doc.data();
         if(!userMap[doc.id])userMap[doc.id]={nickname:p.nickname||'—',uid:doc.id,rounds:{},total:0,roundCount:0};
-        const {score}=calcScore(p,round.results);
+        // Використовуємо заморожені бали якщо є, інакше рахуємо на льоту з standings цього раунду
+        const score = (frozen && frozen[doc.id] !== undefined) ? frozen[doc.id].score : calcScore(p, round.results, frozenSt).score;
         userMap[doc.id].rounds[round.id]=score;
         userMap[doc.id].total+=score;
         userMap[doc.id].roundCount++;
@@ -1600,6 +1962,8 @@ function renderSavedGrid(p) {
 function showTab(id) {
   ['tabMyPred','tabAllPreds','tabResults','tabSeason'].forEach(t=>{const el=document.getElementById(t);if(el)el.style.display=t===id?'':'none';});
   document.querySelectorAll('#screenMain>.nav-tabs .nav-tab').forEach(btn=>{const t=btn.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];btn.classList.toggle('active',t===id);});
+  // При відкритті вкладки прогнозу — завжди перебудовуємо селекти з актуальним SGP_STANDINGS
+  if(id==='tabMyPred' && ACTIVE_ROUND && ACTIVE_ROUND.riders) populateSelects();
   if(id==='tabAllPreds')renderAllPredictions();
   if(id==='tabResults'){renderOfficialResults();renderLeaderboard();}
   if(id==='tabSeason')renderSeasonStandings();
@@ -1631,9 +1995,9 @@ function showToast(msg,type=''){const t=document.getElementById('toast');t.textC
 const COUNTRY_FLAGS={'Poland':'🇵🇱','Australia':'🇦🇺','Great Britain':'🇬🇧','Germany':'🇩🇪','Czech Republic':'🇨🇿','Ukraine':'🇺🇦','Latvia':'🇱🇻','Denmark':'🇩🇰','Norway':'🇳🇴','Sweden':'🇸🇪'};
 const SWC_TEAMS={'Poland':{riders:['ZMARZLIK','KUBERA','DUDEK','WORYNA','KOLODZIEJ']},'Australia':{riders:['HOLDER','FRICKE','DOYLE','LAMBERT']},'Great Britain':{riders:['BEWLEY','THOMSEN','WOFFINDEN','COOK']},'Germany':{riders:['BLODORN','WOLBERT','GROBAUER','ERNST']},'Czech Republic':{riders:['VACULIK','MILIK','CHLUPAC','HAJEK']},'Ukraine':{riders:['PARNITSKYI','TROFIMOV','HNIDENKO','OSTERGAARD']},'Latvia':{riders:['LEBEDEVS','PAVLOVS','LAHNO']},'Denmark':{riders:['MADSEN','JEPSEN JENSEN','PEDERSEN','MICHELSEN']},'Norway':{riders:['BERGE','HJELMSTAD','MYKLEBUST','HEGGEN']},'Sweden':{riders:['LINDGREN','JANSSON','HELLSTROM','GUSTAVSSON']}};
 const SWC_SEASON={year:2026,rounds:[
-  {id:'swc_sf1',name:'Semi-Final 1',city:'Landshut, Germany',date:'2026-05-01',startDatetime:'2026-05-01T18:00:00',format:'semi-final',teams:['Germany','Czech Republic','Great Britain','Ukraine'],qualifiers:1,results:null},
-  {id:'swc_sf2',name:'Semi-Final 2',city:'Riga, Latvia',date:'2026-08-07',startDatetime:'2026-08-07T18:00:00',format:'semi-final',teams:['Latvia','Denmark','Norway','Sweden'],qualifiers:1,results:null},
-  {id:'swc_final',name:'Final',city:'Warsaw, Poland',date:'2026-08-29',startDatetime:'2026-08-29T18:00:00',format:'final',teamsBase:['Poland','Australia'],get teams(){const r1=SWC_SEASON.rounds[0],r2=SWC_SEASON.rounds[1];return['Poland','Australia',r1?.results?.qualified||'Winner SF1',r2?.results?.qualified||'Winner SF2'];},qualifiers:0,results:null}
+  {id:'swc_sf1',name:'Semi-Final 1',city:'Landshut, Germany',date:'2026-05-01',startDatetime:'2026-05-01T16:00:00Z',format:'semi-final',teams:['Germany','Czech Republic','Great Britain','Ukraine'],qualifiers:1,results:null},
+  {id:'swc_sf2',name:'Semi-Final 2',city:'Riga, Latvia',date:'2026-08-07',startDatetime:'2026-08-07T15:00:00Z',format:'semi-final',teams:['Latvia','Denmark','Norway','Sweden'],qualifiers:1,results:null},
+  {id:'swc_final',name:'Final',city:'Warsaw, Poland',date:'2026-08-29',startDatetime:'2026-08-29T16:00:00Z',format:'final',teamsBase:['Poland','Australia'],get teams(){const r1=SWC_SEASON.rounds[0],r2=SWC_SEASON.rounds[1];return['Poland','Australia',r1?.results?.qualified||'Winner SF1',r2?.results?.qualified||'Winner SF2'];},qualifiers:0,results:null}
 ]};
 let SWC_ACTIVE_ROUND=SWC_SEASON.rounds[0];
 let swcRaceLocked=false;
@@ -2032,6 +2396,7 @@ function adminResultsInit() {
   const firstPending = SEASON.rounds.find(r => !r.results) || SEASON.rounds[0];
   adminResSelectRound(firstPending.id);
   adminSwcResSelectRound(SWC_SEASON.rounds[0].id);
+  adminLoadStandings();
 }
 
 // ─── SGP Results editor ───────────────────────────────────────
@@ -2192,8 +2557,30 @@ async function adminSaveSgpResult() {
     if (r) r.results = results;
     // Update ACTIVE_ROUND
     ACTIVE_ROUND = SEASON.rounds.find(r => !r.results) || SEASON.rounds[SEASON.rounds.length-1];
-    adminSetResStatus('✓ Збережено · ' + new Date().toLocaleTimeString('uk-UA'), true);
-    showToast('✓ Результат SGP збережено!', 'success');
+
+    // ── Freeze scores: зберігаємо бали в config/sgp_results (де адмін має права) ──
+    adminSetResStatus('Заморожування балів...');
+    try {
+      const predSnap = await db.collection('predictions').doc(adminResRoundId).collection('users').get();
+      const standingsSnapshot = [...SGP_STANDINGS];
+      const frozenScores = {};
+      predSnap.docs.forEach(doc => {
+        // Передаємо standings щоб бали були прив'язані до рейтингу цього раунду
+        const { score, breakdown, details } = calcScore(doc.data(), results, standingsSnapshot);
+        frozenScores[doc.id] = { score, breakdown, details, nickname: doc.data().nickname || '—' };
+      });
+      // Зберігаємо в config/sgp_results як {roundId}_scores: {...}
+      await db.collection('config').doc('sgp_results').set(
+        { [adminResRoundId + '_scores']: frozenScores, [adminResRoundId + '_standings']: standingsSnapshot },
+        { merge: true }
+      );
+      adminSetResStatus(`✓ Збережено · ${predSnap.size} балів заморожено · ` + new Date().toLocaleTimeString('uk-UA'), true);
+      showToast(`✓ Результат збережено! Бали ${predSnap.size} учасників зафіксовано.`, 'success');
+    } catch(scoreErr) {
+      adminSetResStatus('✓ Результат збережено, але помилка заморозки балів: ' + scoreErr.message, false, true);
+      showToast('⚠️ Результат збережено, але бали не заморожено: ' + scoreErr.message, 'error');
+    }
+
     adminResRenderRoundSelector();
     // Refresh leaderboard/results display if currently shown
     renderRoundSelector();
@@ -2205,17 +2592,254 @@ async function adminSaveSgpResult() {
 
 async function adminClearSgpResult() {
   if (!isAdmin) return;
-  if (!confirm('Видалити результат цього раунду? Всі бали будуть перераховані.')) return;
+  if (!confirm('Видалити результат цього раунду? Заморожені бали учасників також будуть скинуті.')) return;
   try {
     await db.collection('config').doc('sgp_results').set({ [adminResRoundId]: null }, { merge: true });
     const r = SEASON.rounds.find(x => x.id === adminResRoundId);
     if (r) r.results = null;
     ACTIVE_ROUND = SEASON.rounds.find(r => !r.results) || SEASON.rounds[SEASON.rounds.length-1];
+    // Clear frozen scores from config/sgp_results
+    try {
+      await db.collection('config').doc('sgp_results').set(
+        { [adminResRoundId + '_scores']: firebase.firestore.FieldValue.delete(),
+          [adminResRoundId + '_standings']: firebase.firestore.FieldValue.delete() },
+        { merge: true }
+      );
+    } catch(e2) { console.warn('Не вдалось очистити заморожені бали:', e2.message); }
     adminLoadSgpResult();
     adminResRenderRoundSelector();
     renderRoundSelector();
-    showToast('Результат видалено', 'success');
+    showToast('Результат та заморожені бали видалено', 'success');
   } catch(e) { showToast('❌ '+e.message,'error'); }
+}
+
+// ─── SGP Standings editor ─────────────────────────────────────
+function adminRenderStandingsList(standings) {
+  const wrap = document.getElementById('adminStandingsList');
+  if (!wrap) return;
+  const pointsLabel = (i) => {
+    if (i < 3)  return '<span style="color:var(--green);font-size:10px;min-width:36px">+2 пкт</span>';
+    if (i < 6)  return '<span style="color:var(--accent2);font-size:10px;min-width:36px">+4 пкт</span>';
+    if (i < 9)  return '<span style="color:var(--orange);font-size:10px;min-width:36px">+6 пкт</span>';
+    return '<span style="color:var(--red);font-size:10px;min-width:36px">+8 пкт</span>';
+  };
+  // Об'єднуємо гонщиків раунду + гонщиків з рейтингу (щоб не втрачати тих, кого немає в поточному раунді)
+  const roundRiders = ACTIVE_ROUND.riders || SGP_ALL_RIDERS;
+  const allOptions = [...new Set([...roundRiders, ...standings.filter(Boolean)])];
+  wrap.style.display = 'grid';
+  wrap.innerHTML = standings.map((r, i) => `
+    <div style="display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 10px">
+      <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted);min-width:20px;text-align:right">${i+1}.</span>
+      <select class="rider-select admin-standings-sel" data-idx="${i}" style="flex:1;font-size:12px;padding:4px 6px;background:var(--card);border:1px solid var(--border);border-radius:5px;color:var(--text)">
+        <option value="">— оберіть —</option>
+        ${allOptions.map(rider=>`<option value="${escHtml(rider)}" ${rider===r?'selected':''}>${escHtml(rider)}</option>`).join('')}
+      </select>
+      ${pointsLabel(i)}
+    </div>
+  `).join('');
+}
+
+function adminRenderStandingsPreview(standings) {
+  const wrap = document.getElementById('adminStandingsPreview');
+  if (!wrap) return;
+  if (!standings || !standings.length) {
+    wrap.innerHTML = '<div style="font-family:var(--font-mono);font-size:12px;color:var(--muted);padding:12px 0">⏳ Рейтинг ще не задано — натисніть "Редагувати вручну" або "Завантажити з SGP сайту"</div>';
+    return;
+  }
+  // Знаходимо гонщиків поточного раунду яких немає в standings — вони автоматично +8
+  const roundRiders = (ACTIVE_ROUND && ACTIVE_ROUND.riders) ? ACTIVE_ROUND.riders : [];
+  const notInStandings = roundRiders.filter(r => !standings.includes(r));
+  const groups = [
+    { label:'+2 пкт', desc:'Рейтинг #1–3',  color:'#4ade80', bg:'rgba(74,222,128,.1)',  border:'rgba(74,222,128,.3)',  riders: standings.slice(0,3)  },
+    { label:'+4 пкт', desc:'Рейтинг #4–6',  color:'#60b5ff', bg:'rgba(96,181,255,.1)',  border:'rgba(96,181,255,.3)',  riders: standings.slice(3,6)  },
+    { label:'+6 пкт', desc:'Рейтинг #7–9',  color:'#fb923c', bg:'rgba(251,146,60,.1)',  border:'rgba(251,146,60,.3)',  riders: standings.slice(6,9)  },
+    { label:'+8 пкт', desc:'Рейтинг #10+',  color:'#f87171', bg:'rgba(248,113,113,.1)', border:'rgba(248,113,113,.3)', riders: standings.slice(9)    },
+  ];
+  // Якщо є гонщики не в рейтингу (замінники) — показуємо окремою секцією
+  if (notInStandings.length) {
+    groups.push({ label:'+8 пкт', desc:'Поза рейтингом (резерв)', color:'#c084fc', bg:'rgba(192,132,252,.1)', border:'rgba(192,132,252,.3)', riders: notInStandings, isSub: true });
+  }
+  wrap.innerHTML = groups.filter(g => g.riders.length).map(g => `
+    <div style="margin-bottom:10px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+        <span style="font-family:var(--font-head);font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${g.color}">${g.label}</span>
+        <span style="font-family:var(--font-mono);font-size:10px;color:var(--muted)">${g.desc}${g.isSub ? ' · автоматично при додаванні у список раунду' : ''}</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px">
+        ${g.riders.map(r => {
+          const pos = standings.indexOf(r) + 1;
+          return `<span style="font-family:var(--font-mono);font-size:12px;padding:4px 10px;border-radius:6px;background:${g.bg};border:1px solid ${g.border};color:${g.color};display:inline-flex;align-items:center;gap:5px">
+            ${!g.isSub ? `<span style="opacity:.55;font-size:10px">#${pos}</span>` : ''}${escHtml(r)}
+          </span>`;
+        }).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function adminLoadStandings() {
+  adminRenderStandingsPreview(SGP_STANDINGS);
+  adminRenderStandingsList([...SGP_STANDINGS]);
+  document.getElementById('adminStandingsManualBlock').style.display = 'none';
+  const el = document.getElementById('adminStandingsStatus');
+  if (el) { el.textContent = ''; el.className = 'admin-status-msg'; }
+}
+
+function adminStandingsOpenManual() {
+  const ta = document.getElementById('adminStandingsTextarea');
+  const sels = document.querySelectorAll('.admin-standings-sel');
+  // Заповнюємо textarea поточними значеннями селектів (або SGP_STANDINGS)
+  const current = sels.length ? [...sels].map(s=>s.value).filter(Boolean) : [...SGP_STANDINGS];
+  ta.value = current.join('\n');
+  document.getElementById('adminStandingsManualBlock').style.display = 'block';
+  ta.focus();
+}
+
+function adminStandingsCloseManual() {
+  document.getElementById('adminStandingsManualBlock').style.display = 'none';
+}
+
+function adminStandingsApplyManual() {
+  const ta = document.getElementById('adminStandingsTextarea');
+  const lines = ta.value.split('\n').map(l => l.trim().toUpperCase()).filter(Boolean);
+  if (lines.length < 1) {
+    showToast('⚠️ Введіть хоча б одного гонщика', 'error');
+    return;
+  }
+  // Normalize — map partial/lowercase names to known riders
+  // Розширений список: гонщики раунду + поточний SGP_STANDINGS (щоб зберегти гонщиків поза раундом)
+  const roundRiders = ACTIVE_ROUND.riders || SGP_ALL_RIDERS;
+  const allRiders = [...new Set([...roundRiders, ...SGP_STANDINGS.filter(Boolean)])];
+  const matched = lines.map(name => {
+    // Exact match first
+    if (allRiders.includes(name)) return name;
+    // Partial match
+    const found = allRiders.find(r => r.toUpperCase().includes(name) || name.includes(r.toUpperCase()));
+    return found || name;
+  });
+  adminRenderStandingsList(matched);
+  document.getElementById('adminStandingsManualBlock').style.display = 'none';
+  showToast(`✓ Застосовано ${matched.length} гонщиків`, 'success');
+}
+
+async function adminStandingsFetchPage() {
+  const statusEl = document.getElementById('adminStandingsStatus');
+  if (statusEl) { statusEl.textContent = '⏳ Завантаження з fimspeedway.com...'; statusEl.className = 'admin-status-msg'; }
+  showToast('⏳ Завантаження рейтингу...', 'success');
+  try {
+    const url = 'https://fimspeedway.com/sgp/standings';
+    const proxy = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
+    const resp = await fetch(proxy);
+    const json = await resp.json();
+    const html = json.contents || '';
+    // Parse rider names from standings page — look for known rider surnames in order
+    const allRiders = ACTIVE_ROUND.riders || SGP_ALL_RIDERS;
+    // Extract text and find rider name occurrences in order
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    const text = tmp.innerText || tmp.textContent || '';
+    // Find each known rider in order of first appearance
+    const found = [];
+    const riderPositions = allRiders.map(r => ({
+      name: r,
+      pos: text.toUpperCase().indexOf(r.toUpperCase())
+    })).filter(r => r.pos >= 0).sort((a,b) => a.pos - b.pos);
+    riderPositions.forEach(r => { if (!found.includes(r.name)) found.push(r.name); });
+    // Add any remaining riders not found
+    allRiders.forEach(r => { if (!found.includes(r)) found.push(r); });
+    if (found.length < 3) {
+      if (statusEl) { statusEl.textContent = '❌ Не вдалось розпізнати гонщиків на сторінці'; statusEl.className = 'admin-status-msg err'; }
+      showToast('❌ Не вдалось розпізнати гонщиків', 'error');
+      return;
+    }
+    adminRenderStandingsList(found);
+    if (statusEl) { statusEl.textContent = `✓ Завантажено ${found.length} гонщиків — перевірте порядок та збережіть`; statusEl.className = 'admin-status-msg ok'; }
+    showToast(`✓ Знайдено ${found.length} гонщиків`, 'success');
+  } catch(e) {
+    if (statusEl) { statusEl.textContent = '❌ Помилка: ' + e.message; statusEl.className = 'admin-status-msg err'; }
+    showToast('❌ ' + e.message, 'error');
+  }
+}
+
+async function adminSaveStandings() {
+  if (!isAdmin) return;
+  const sels = document.querySelectorAll('.admin-standings-sel');
+  const standings = [...sels].map(s => s.value).filter(Boolean);
+  if (standings.length < 1) {
+    showToast('⚠️ Рейтинг порожній', 'error');
+    return;
+  }
+  const unique = new Set(standings);
+  if (unique.size !== standings.length) {
+    showToast('⚠️ Є повторювані гонщики в рейтингу', 'error');
+    return;
+  }
+  const el = document.getElementById('adminStandingsStatus');
+  if (el) { el.textContent = 'Збереження...'; el.className = 'admin-status-msg'; }
+  try {
+    await db.collection('config').doc('sgp_standings').set({ standings });
+    SGP_STANDINGS = standings;
+    adminRenderStandingsPreview(standings);
+    // Оновлюємо селекти форми прогнозу якщо вони є в DOM,
+    // інакше populateSelects() підхопить новий SGP_STANDINGS при відкритті вкладки
+    const riders = ACTIVE_ROUND && ACTIVE_ROUND.riders;
+    if (riders) {
+      ['podium1','podium2','podium3','winner'].forEach(id => {
+        const el = document.getElementById(id); if (!el) return;
+        const val = el.value;
+        el.innerHTML = buildRiderOptionsWithPoints(riders);
+        el.value = val;
+      });
+    }
+    if (el) { el.textContent = '✓ Збережено · ' + new Date().toLocaleTimeString('uk-UA') + ' · Попередні заморожені бали НЕ змінені'; el.className = 'admin-status-msg ok'; }
+    showToast('✓ Рейтинг збережено! Заморожені бали минулих раундів не змінені.', 'success');
+  } catch(e) {
+    if (el) { el.textContent = '❌ ' + e.message; el.className = 'admin-status-msg err'; }
+    showToast('❌ ' + e.message, 'error');
+  }
+}
+
+
+// ─── Refreeze scores for already-saved round ──────────────────
+async function adminRefreezeScores() {
+  if (!isAdmin) return;
+  const round = SEASON.rounds.find(x => x.id === adminResRoundId);
+  if (!round || !round.results) {
+    showToast('⚠️ Спочатку збережіть результат раунду', 'error');
+    return;
+  }
+  if (!confirm(`Перерахувати і заморозити бали для раунду "${round.name}".\n\nБУДЬ УВАЖНИЙ: рейтинг гонщиків має бути виставлений для цього раунду до натискання фризу.\n\nПродовжити?`)) return;
+  adminSetResStatus('Заморожування балів...');
+  try {
+    // Завантажуємо актуальний doc щоб перевірити збережений standings для цього раунду
+    const configSnap = await db.collection('config').doc('sgp_results').get();
+    const configData = configSnap.exists ? configSnap.data() : {};
+    const savedStandings = configData[adminResRoundId + '_standings'];
+
+    // Використовуємо збережений standings якщо є, інакше поточний SGP_STANDINGS
+    const standingsToUse = (savedStandings && savedStandings.length > 0) ? savedStandings : [...SGP_STANDINGS];
+
+    const predSnap = await db.collection('predictions').doc(adminResRoundId).collection('users').get();
+    if (predSnap.empty) { adminSetResStatus('Прогнозів немає — нема чого заморожувати', false); return; }
+    const frozenScores = {};
+    predSnap.docs.forEach(doc => {
+      // Передаємо standings конкретно для цього раунду
+      const { score, breakdown, details } = calcScore(doc.data(), round.results, standingsToUse);
+      frozenScores[doc.id] = { score, breakdown, details, nickname: doc.data().nickname || '—' };
+    });
+    await db.collection('config').doc('sgp_results').set(
+      { [adminResRoundId + '_scores']: frozenScores, [adminResRoundId + '_standings']: standingsToUse },
+      { merge: true }
+    );
+    // Оновлюємо in-memory
+    round.frozenScores = frozenScores;
+    const cnt = Object.keys(frozenScores).length;
+    adminSetResStatus(`✓ Заморожено ${cnt} балів · ` + new Date().toLocaleTimeString('uk-UA'), true);
+    showToast(`✓ Бали ${cnt} учасників заморожено!`, 'success');
+  } catch(e) {
+    adminSetResStatus('❌ Помилка: ' + e.message, false, true);
+    showToast('❌ ' + e.message, 'error');
+  }
 }
 
 function adminSetResStatus(msg, ok=false, err=false) {
@@ -2396,6 +3020,7 @@ function adminSetSwcResStatus(msg, ok=false, err=false) {
 function showAdminSection(id) {
   document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.admin-nav-btn').forEach(b => b.classList.remove('active'));
+  if (id === 'adminLock') adminRenderLockStatus();
   document.getElementById(id).classList.add('active');
   const idx = {adminSgp:0, adminSwc:1, adminResults:2, adminLive:3}[id] || 0;
   document.querySelectorAll('.admin-nav-btn')[idx].classList.add('active');
