@@ -1299,7 +1299,9 @@ function setBanner(type,title,desc) {
 }
 
 function applyLockToForm() {
-  document.querySelectorAll('.rider-select').forEach(s=>s.disabled=true);
+  // Прив'язано до #predFormWrap навмисно — .rider-select також використовується
+  // в адмінці (результати гонки), і глобальний querySelectorAll блокував би її теж (BUG-006).
+  document.querySelectorAll('#predFormWrap .rider-select').forEach(s=>s.disabled=true);
   const s=document.getElementById('btnSave'),c=document.getElementById('btnClear');
   if(s){s.disabled=true;s.textContent='🔒 ЗАБЛОКОВАНО';}
   if(c)c.disabled=true;
@@ -1460,7 +1462,8 @@ function adminRenderLockStatus() {
 
 function applyUnlockToForm() {
   if (ACTIVE_ROUND && ACTIVE_ROUND.results) return; // результати — завжди locked
-  document.querySelectorAll('.rider-select').forEach(s => s.disabled = false);
+  // Прив'язано до #predFormWrap — див. коментар в applyLockToForm (BUG-006).
+  document.querySelectorAll('#predFormWrap .rider-select').forEach(s => s.disabled = false);
   const s = document.getElementById('btnSave'), c = document.getElementById('btnClear');
   if (s) { s.disabled = false; s.textContent = '💾 ЗБЕРЕГТИ'; }
   if (c) c.disabled = false;
@@ -1529,7 +1532,8 @@ function updateActiveRoundHeader() {
 function switchRound(id) {
   ACTIVE_ROUND=SEASON.rounds.find(r=>r.id===id);
   renderRoundSelector(); updateActiveRoundHeader();
-  document.querySelectorAll('.rider-select').forEach(s=>s.disabled=false);
+  // Прив'язано до #predFormWrap — див. коментар в applyLockToForm (BUG-006).
+  document.querySelectorAll('#predFormWrap .rider-select').forEach(s=>s.disabled=false);
   const btnSave=document.getElementById('btnSave'),btnClear=document.getElementById('btnClear');
   if(btnSave){btnSave.disabled=false;btnSave.textContent='💾 ЗБЕРЕГТИ';}
   if(btnClear)btnClear.disabled=false;
@@ -1741,8 +1745,9 @@ async function loadUserPrediction() {
       }
     } else {
       savedBlock.style.display='none';
-      document.querySelectorAll('.rider-select').forEach(s=>s.value='');
-      document.querySelectorAll('.rider-select option').forEach(o=>o.disabled=false);
+      // Прив'язано до #predFormWrap — див. коментар в applyLockToForm (BUG-006).
+      document.querySelectorAll('#predFormWrap .rider-select').forEach(s=>s.value='');
+      document.querySelectorAll('#predFormWrap .rider-select option').forEach(o=>o.disabled=false);
       const s=document.getElementById('btnSave');
       if(s){s.textContent='💾 ЗБЕРЕГТИ';s.disabled=raceLocked;}
       document.getElementById('submitZoneTitle').textContent='Готові до збереження?';
@@ -1945,8 +1950,9 @@ function validatePrediction(d) {
 
 function clearForm() {
   if(raceLocked)return;
-  document.querySelectorAll('.rider-select').forEach(s=>s.value='');
-  document.querySelectorAll('.rider-select option').forEach(o=>o.disabled=false);
+  // Прив'язано до #predFormWrap — див. коментар в applyLockToForm (BUG-006).
+  document.querySelectorAll('#predFormWrap .rider-select').forEach(s=>s.value='');
+  document.querySelectorAll('#predFormWrap .rider-select option').forEach(o=>o.disabled=false);
   updatePreview();
 }
 
@@ -2482,6 +2488,13 @@ function adminResRenderForm(r) {
   // Loser select
   const loserEl = document.getElementById('adminResLoser');
   if (loserEl) loserEl.innerHTML = opts;
+
+  // Захист від BUG-006 (регресія): .rider-select — спільний клас з формою прогнозу
+  // користувача, яку код прогнозів час від часу блокує/розблоковує глобально.
+  // Незалежно від того, що сталося з формою прогнозів, адмінська форма
+  // результатів завжди має бути активною — примусово знімаємо disabled тут.
+  document.getElementById('adminResCard')?.querySelectorAll('.rider-select')
+    .forEach(s => { s.disabled = false; });
 }
 
 function adminLoadSgpResult() {
