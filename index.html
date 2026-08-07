@@ -1397,6 +1397,9 @@ async function loadStandingsConfig() {
 // ═══════════════════════════════════════════════════════════════
 //  MANUAL LOCK CONFIG
 // ═══════════════════════════════════════════════════════════════
+let _manualLockUnsub = null;
+let _swcManualLockUnsub = null;
+
 async function loadManualLockConfig() {
   try {
     const snap = await db.collection('config').doc('manual_lock').get();
@@ -1419,6 +1422,36 @@ async function loadSwcManualLockConfig() {
       }
     }
   } catch(e) { console.warn('loadSwcManualLockConfig:', e.message); }
+}
+
+// Живі підписки на зміну стану блокування — щоб рішення адміна миттєво
+// доходило до УЖЕ ВІДКРИТИХ вкладок інших користувачів, без перезавантаження.
+function subscribeManualLockUpdates() {
+  if (_manualLockUnsub) _manualLockUnsub();
+  _manualLockUnsub = db.collection('config').doc('manual_lock')
+    .onSnapshot(snap => {
+      if (!snap.exists) return;
+      const data = snap.data();
+      if (typeof data.locked !== 'boolean' || data.locked === manualLock) return;
+      manualLock = data.locked;
+      checkRaceStatus().then(() => {
+        if (raceLocked) { applyLockToForm(); } else { applyUnlockToForm(); }
+      });
+      if (isAdmin) adminRenderLockStatus();
+    }, err => console.warn('manual_lock onSnapshot:', err.message));
+}
+
+function subscribeSwcManualLockUpdates() {
+  if (_swcManualLockUnsub) _swcManualLockUnsub();
+  _swcManualLockUnsub = db.collection('config').doc('manual_lock_swc')
+    .onSnapshot(snap => {
+      if (!snap.exists) return;
+      const data = snap.data();
+      if (typeof data.locked !== 'boolean' || data.locked === swcManualLock) return;
+      swcManualLock = data.locked;
+      swcCheckRaceStatus();
+      if (isAdmin) adminRenderLockStatus();
+    }, err => console.warn('manual_lock_swc onSnapshot:', err.message));
 }
 
 async function adminSetManualLock(locked) {
@@ -1533,6 +1566,11 @@ async function enterApp() {
   renderSwcRoundSelector();
   swcRenderTeamForm();
   _updateAllPredsTabLabel();
+
+  // Живий моніторинг ручного блокування — щоб дії адміна одразу
+  // відображались у вже відкритих сесіях інших користувачів
+  subscribeManualLockUpdates();
+  subscribeSwcManualLockUpdates();
 
   if (isAdmin) adminInit();
 }
