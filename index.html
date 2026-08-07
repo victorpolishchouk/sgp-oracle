@@ -905,13 +905,13 @@
     <div class="admin-section" id="adminLock">
       <div class="admin-info-box">
         <strong>🔒 Ручне блокування прийому прогнозів</strong><br>
-        Дозволяє заблокувати або відкрити прийом прогнозів незалежно від часу старту гонки. Стан зберігається в Firestore і діє для всіх користувачів одразу.
+        Дозволяє заблокувати або відкрити прийом прогнозів незалежно від часу старту гонки. Дія застосовується одночасно до <strong>SGP</strong> і <strong>SWC</strong> прогнозів. Стан зберігається в Firestore і діє для всіх користувачів одразу.
       </div>
 
       <div class="admin-card" style="margin-bottom:20px">
         <div class="admin-card-header">
           <div>
-            <div class="admin-card-title">Статус прийому прогнозів</div>
+            <div class="admin-card-title">Статус прийому прогнозів (SGP + SWC)</div>
             <div class="admin-card-meta" id="adminLockStatusDesc">Завантаження...</div>
           </div>
           <div id="adminLockBadge" style="font-family:var(--font-mono);font-size:12px;padding:4px 10px;border-radius:6px;background:var(--surface);color:var(--muted)">—</div>
@@ -935,9 +935,10 @@
 
         <div style="font-family:var(--font-head);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px">Важливо</div>
         <ul style="font-family:var(--font-body);font-size:13px;color:var(--text2);line-height:1.8;padding-left:18px;margin:0">
+          <li>Кнопки блокують/відкривають <strong>одночасно SGP і SWC</strong> прогнози</li>
           <li>Ручне блокування <strong>має пріоритет</strong> над автоматичним (таймер, live-статус)</li>
           <li>Ручне <strong>відкриття</strong> тимчасово скасовує автоблокування за таймером — до наступної перевірки</li>
-          <li>Якщо опубліковані офіційні <strong>результати раунду</strong> — форма заблокована завжди</li>
+          <li>Якщо опубліковані офіційні <strong>результати раунду</strong> (SGP або SWC) — відповідна форма заблокована завжди</li>
         </ul>
       </div>
     </div>
@@ -1408,16 +1409,35 @@ async function loadManualLockConfig() {
   } catch(e) { console.warn('loadManualLockConfig:', e.message); }
 }
 
+async function loadSwcManualLockConfig() {
+  try {
+    const snap = await db.collection('config').doc('manual_lock_swc').get();
+    if (snap.exists) {
+      const data = snap.data();
+      if (typeof data.locked === 'boolean') {
+        swcManualLock = data.locked;
+      }
+    }
+  } catch(e) { console.warn('loadSwcManualLockConfig:', e.message); }
+}
+
 async function adminSetManualLock(locked) {
   if (!isAdmin) return;
   const msgEl = document.getElementById('adminLockMsg');
   if (msgEl) { msgEl.textContent = 'Збереження...'; msgEl.className = 'admin-status-msg'; }
   try {
     const roundId = ACTIVE_ROUND.id;
-    await db.collection('config').doc('manual_lock').set({ locked, roundId, updatedAt: Date.now() });
+    const swcRoundId = SWC_ACTIVE_ROUND.id;
+    const updatedAt = Date.now();
+    // Синхронно блокуємо/відкриваємо і SGP, і SWC прогнози
+    await Promise.all([
+      db.collection('config').doc('manual_lock').set({ locked, roundId, updatedAt }),
+      db.collection('config').doc('manual_lock_swc').set({ locked, roundId: swcRoundId, updatedAt })
+    ]);
     manualLock = locked;
+    swcManualLock = locked;
     adminRenderLockStatus();
-    // Застосовуємо стан одразу
+    // Застосовуємо стан одразу — SGP
     if (locked) {
       setRaceLocked(true, '🔒 Заблоковано вручну адміном');
       applyLockToForm();
@@ -1427,11 +1447,17 @@ async function adminSetManualLock(locked) {
       setRaceLocked(false, '🔓 Відкрито вручну адміном');
       applyUnlockToForm();
     }
+    // Застосовуємо стан одразу — SWC
+    if (locked) {
+      swcSetLocked(true, '🔒 Заблоковано вручну адміном');
+    } else {
+      swcSetLocked(false, '🔓 Відкрито вручну адміном');
+    }
     if (msgEl) {
-      msgEl.textContent = (locked ? '🔒 Заблоковано' : '🔓 Відкрито') + ' · ' + new Date().toLocaleTimeString('uk-UA');
+      msgEl.textContent = (locked ? '🔒 Заблоковано (SGP + SWC)' : '🔓 Відкрито (SGP + SWC)') + ' · ' + new Date().toLocaleTimeString('uk-UA');
       msgEl.className = 'admin-status-msg ok';
     }
-    showToast(locked ? '🔒 Прогнози заблоковано' : '🔓 Прогнози відкрито', locked ? 'error' : 'success');
+    showToast(locked ? '🔒 Прогнози заблоковано (SGP + SWC)' : '🔓 Прогнози відкрито (SGP + SWC)', locked ? 'error' : 'success');
   } catch(e) {
     if (msgEl) { msgEl.textContent = '❌ ' + e.message; msgEl.className = 'admin-status-msg err'; }
     showToast('❌ ' + e.message, 'error');
@@ -1477,7 +1503,7 @@ function applyUnlockToForm() {
 // ═══════════════════════════════════════════════════════════════
 async function enterApp() {
   // Завантажуємо кастомні конфіги з Firestore перед рендером
-  await Promise.all([loadRidersConfig(), loadSwcTeamsConfig(), loadSgpResultsConfig(), loadSwcResultsConfig(), loadStandingsConfig(), loadManualLockConfig()]);
+  await Promise.all([loadRidersConfig(), loadSwcTeamsConfig(), loadSgpResultsConfig(), loadSwcResultsConfig(), loadStandingsConfig(), loadManualLockConfig(), loadSwcManualLockConfig()]);
 
   // Перераховуємо ACTIVE_ROUND після завантаження результатів
   ACTIVE_ROUND = SEASON.rounds.find(r => !r.results) || SEASON.rounds[SEASON.rounds.length-1];
@@ -2007,6 +2033,7 @@ const SWC_SEASON={year:2026,rounds:[
 ]};
 let SWC_ACTIVE_ROUND=SWC_SEASON.rounds[0];
 let swcRaceLocked=false;
+let swcManualLock=null; // null = не встановлено, true = заблоковано вручну, false = відкрито вручну
 let currentCompetition='SGP';
 
 function switchCompetition(mode){
@@ -2029,7 +2056,19 @@ function switchCompetition(mode){
   }
 }
 
-function swcCheckRaceStatus(){const r=SWC_ACTIVE_ROUND,s=new Date(r.startDatetime),n=Date.now();if(r.results){swcSetLocked(true,'Результати опубліковано');return;}if(n>=s.getTime()){swcSetLocked(true,'Старт вже відбувся');return;}const d=s.getTime()-n,h=Math.floor(d/3600000),m=Math.floor((d%3600000)/60000);swcSetLocked(false,`До старту ~${h}г ${m}хв`);}
+function swcCheckRaceStatus(){
+  const r=SWC_ACTIVE_ROUND,s=new Date(r.startDatetime),n=Date.now();
+  if(r.results){swcSetLocked(true,'Результати опубліковано');return;}
+  // Ручне блокування має пріоритет над автоматичним (таймер, live-статус)
+  if(swcManualLock===true){swcSetLocked(true,'🔒 Заблоковано вручну адміном');return;}
+  if(swcManualLock===false){
+    const d=s.getTime()-n,h=Math.floor(d/3600000),m=Math.floor((d%3600000)/60000);
+    swcSetLocked(false,`🔓 Відкрито вручну · до старту ~${h}г ${m}хв`);
+    return;
+  }
+  if(n>=s.getTime()){swcSetLocked(true,'Старт вже відбувся');return;}
+  const d=s.getTime()-n,h=Math.floor(d/3600000),m=Math.floor((d%3600000)/60000);swcSetLocked(false,`До старту ~${h}г ${m}хв`);
+}
 function swcSetLocked(locked,reason){swcRaceLocked=locked;setBanner(locked?'locked':'open',locked?'🔒 Прийом SWC закрито':'✅ Прийом SWC відкрито',reason);document.getElementById('footerStatus').textContent=reason;if(locked)swcApplyLock();else swcReleaseLock();_updateSwcAllPredsTabLabel();}
 function swcApplyLock(){
   document.querySelectorAll('#swcFormWrap .swc-team-select,#swcFormWrap .swc-toprider-select,#swcLoserTeam').forEach(s=>s.disabled=true);
