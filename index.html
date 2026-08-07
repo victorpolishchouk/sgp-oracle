@@ -2185,7 +2185,8 @@ function swcValidate(picks){
 
 async function swcSavePrediction(){
   const _swcStart = new Date(SWC_ACTIVE_ROUND.startDatetime);
-  const _swcLocked = swcRaceLocked || !!SWC_ACTIVE_ROUND.results || Date.now() >= _swcStart.getTime();
+  const _swcTimeExpired = swcManualLock !== false && Date.now() >= _swcStart.getTime();
+  const _swcLocked = swcRaceLocked || !!SWC_ACTIVE_ROUND.results || _swcTimeExpired;
   if(_swcLocked){showToast('🔒 SWC заблоковано!','error');return;}
   if(!currentUser){showToast('Спочатку увійдіть','error');return;}
   const picks=swcGetPrediction(),err=swcValidate(picks);
@@ -2283,7 +2284,8 @@ async function swcRenderAllPredictions(){
 
   // Визначаємо чи SWC-раунд заблокований
   const _swcStart=new Date(SWC_ACTIVE_ROUND.startDatetime);
-  const _swcLocked = swcRaceLocked || !!SWC_ACTIVE_ROUND.results || Date.now()>=_swcStart.getTime();
+  const _swcTimeExpired2 = swcManualLock !== false && Date.now()>=_swcStart.getTime();
+  const _swcLocked = swcRaceLocked || !!SWC_ACTIVE_ROUND.results || _swcTimeExpired2;
 
   if(!_swcLocked && !isAdmin){
     list.innerHTML='<div style="text-align:center;padding:20px;color:var(--muted)"><span class="spinner"></span></div>';
@@ -2356,7 +2358,8 @@ function showSwcTab(id){['swcTabPred','swcTabAll','swcTabResults','swcTabSeason'
 
 function _updateSwcAllPredsTabLabel(){
   const _swcStart=new Date(SWC_ACTIVE_ROUND.startDatetime);
-  const _isLocked = swcRaceLocked || !!SWC_ACTIVE_ROUND.results || Date.now()>=_swcStart.getTime();
+  const _swcTimeExpired3 = swcManualLock !== false && Date.now()>=_swcStart.getTime();
+  const _isLocked = swcRaceLocked || !!SWC_ACTIVE_ROUND.results || _swcTimeExpired3;
   document.querySelectorAll('#swcScreen .nav-tabs .nav-tab').forEach(btn=>{
     const t=btn.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];
     if(t==='swcTabAll') btn.textContent = _isLocked ? 'Всі прогнози' : '🔒 Прогнози';
