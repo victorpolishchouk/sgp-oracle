@@ -1340,6 +1340,7 @@ function _formatCountdown(startMs) {
   const totalMin = Math.floor(diff / 60000);
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
+  if (h >= 48) { const d = Math.floor(h / 24); return `~${d}д ${h % 24}г`; }
   return h > 0 ? `~${h}г ${m}хв` : `~${m}хв`;
 }
 function startRaceCountdown(startMs, roundName) {
@@ -1371,7 +1372,7 @@ async function checkRaceStatus() {
   if(manualLock===false){
     // Вручну відкрито — пропускаємо кеш і таймер
     const label=_formatCountdown(start.getTime());
-    setRaceLocked(false,`🔓 Відкрито вручну · до старту ${label}`);
+    setRaceLocked(false,`🔓 Відкрито вручну`+(label?` · до старту ${label}`:''));
     startRaceCountdown(start.getTime(), round.name);
     return;
   }
@@ -2266,12 +2267,12 @@ function swcCheckRaceStatus(){
   // Ручне блокування має пріоритет над автоматичним (таймер, live-статус)
   if(swcManualLock===true){swcSetLocked(true,'🔒 Заблоковано вручну адміном');return;}
   if(swcManualLock===false){
-    const d=s.getTime()-n,h=Math.floor(d/3600000),m=Math.floor((d%3600000)/60000);
-    swcSetLocked(false,`🔓 Відкрито вручну · до старту ~${h}г ${m}хв`);
+    const lbl=_formatCountdown(s.getTime());
+    swcSetLocked(false,`🔓 Відкрито вручну`+(lbl?` · до старту ${lbl}`:''));
     return;
   }
   if(n>=s.getTime()){swcSetLocked(true,'Старт вже відбувся');return;}
-  const d=s.getTime()-n,h=Math.floor(d/3600000),m=Math.floor((d%3600000)/60000);swcSetLocked(false,`До старту ~${h}г ${m}хв`);
+  swcSetLocked(false,`До старту ${_formatCountdown(s.getTime())}`);
 }
 function swcSetLocked(locked,reason){swcRaceLocked=locked;setBanner(locked?'locked':'open',locked?`🔒 Прийом ${TEAM_LABEL} закрито`:`✅ Прийом ${TEAM_LABEL} відкрито`,reason);document.getElementById('footerStatus').textContent=reason;if(locked)swcApplyLock();else swcReleaseLock();_updateSwcAllPredsTabLabel();}
 function swcApplyLock(){
